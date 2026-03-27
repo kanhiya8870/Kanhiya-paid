@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>High-Level AI Prediction Terminal V4.2</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');    
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: #050505;
+            color: #0f0;
+            font-family: 'Share Tech Mono', monospace;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+            border: 1px solid #0f0;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.2);
+            border-radius: 5px;
+            background: rgba(0, 20, 0, 0.8);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 24px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #0f0;
+            border-bottom: 1px dashed #0f0;
+            padding-bottom: 10px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+
+        button {
+            background-color: transparent;
+            color: #0f0;
+            border: 1px solid #0f0;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            flex: 1;
+        }
+
+        button:hover, button.active {
+            background-color: #0f0;
+            color: #000;
+            box-shadow: 0 0 15px #0f0;
+            font-weight: bold;
+        }
+
+        .timer-box {
+            text-align: center;
+            font-size: 20px;
+            border: 1px solid #0f0;
+            padding: 10px;
+            background: #001100;
+            margin-bottom: 20px;
+        }
+
+        .timer {
+            font-size: 32px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 15px #0f0;
+        }
+
+        .history-box {
+            margin-bottom: 20px;
+            border: 1px dashed #0f0;
+            padding: 10px;
+            display: flex;
+            gap: 5px;
+            overflow-x: auto;
+        }
+
+        .history-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 40px;
+            height: 40px;
+            border: 1px solid #555;
+            border-radius: 4px;
+            background: #111;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .big { color: #ffeb3b; border-color: #ffeb3b; }
+        .small { color: #00bcd4; border-color: #00bcd4; }
+
+        .prediction-box {
+            border: 1px solid #0f0;
+            padding: 15px;
+            background: rgba(0, 50, 0, 0.3);
+            font-size: 16px;
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+        
+        .pred-highlight {
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+            background: #111;
+            padding: 2px 8px;
+            border-radius: 4px;
+            border: 1px solid #555;
+        }
+
+        .status {
+            text-align: center;
+            font-size: 12px;
+            color: #888;
+            margin-top: 10px;
+        }
+
+        .loader {
+            display: none;
+            color: #ff0;
+            text-align: center;
+            margin: 10px 0;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+        /* DATA TABLE CSS */
+        .table-container {
+            margin-top: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #0f0;
+            background: #000;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            text-align: center;
+        }
+        th {
+            background: #003300;
+            color: #0f0;
+            padding: 10px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border-bottom: 1px solid #0f0;
+        }
+        td {
+            padding: 8px;
+            border-bottom: 1px dashed #333;
+            color: #ddd;
+        }
+        .win { color: #0f0 !important; font-weight: bold; text-shadow: 0 0 5px #0f0; }
+        .loss { color: #f00 !important; font-weight: bold; text-shadow: 0 0 5px #f00; }
+        .pred-td { font-weight: bold; color: #fff; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>[ MULTI-LAYER PREDICTION AI v4.2 ]</h1>
+    
+    <div class="controls">
+        <button id="btn-30s" class="active" onclick="setMode('30s')">WIN GO 30s</button>
+        <button id="btn-1m" onclick="setMode('1m')">WIN GO 1 Min</button>
+    </div>
+
+    <div class="timer-box">
+        DRAW COUNTDOWN (<span id="mode-label">30s</span>)<br>
+        <div class="timer" id="timer">--:--</div>
+    </div>
+
+    <div>[ LATEST 10 RESULTS SCAN ]</div>
+    <div class="history-box" id="history-box"></div>
+
+    <div class="loader" id="loader">> CHECKING FOR NEW PERIOD DATA...</div>
+
+    <div class="prediction-box" id="prediction-box">
+        Waiting for data stream...
+    </div>
+
+    <div>[ LIVE DATA TRACKING & W/L RECORD ]</div>
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Period</th>
+                    <th>No.</th>
+                    <th>Color</th>
+                    <th>Size</th>
+                    <th>AI Pred (Size|Num|Col)</th>
+                    <th>Win/Loss</th>
+                </tr>
+            </thead>
+            <tbody id="table-body">
+                <!-- Data rows inject here -->
+            </tbody>
+        </table>
+    </div>
+
+    <div class="status" id="status-msg">System Initializing...</div>
+</div>
+
+<script>
+    let currentMode = '30s';
+    
+    // Separate Independent States for Both Modes
+    const state = {
+        '30s': { data:[], predictions: {}, isFetching: false, lastIssue: null },
+        '1m': { data:[], predictions: {}, isFetching: false, lastIssue: null }
+    };
+
+    // ✅ DIRECT APIs (Aapki Exact Same Links)
+    const APIS = {
+        '30s': 'https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json',
+        '1m': 'https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json'
+    };
+
+    function setMode(mode) {
+        currentMode = mode;
+        document.getElementById('btn-30s').classList.remove('active');
+        document.getElementById('btn-1m').classList.remove('active');
+        document.getElementById(`btn-${mode}`).classList.add('active');
+        document.getElementById('mode-label').innerText = mode;
+        
+        updateUI(); 
+        fetchApiData(mode); 
+    }
+
+    // Timer Loop
+    setInterval(() => {
+        const now = new Date();
+        const seconds = now.getSeconds();
+        
+        let remaining30s = 30 - (seconds % 30);
+        let remaining1m = 60 - seconds;
+
+        // Active mode display
+        let displayRemaining = currentMode === '30s' ? remaining30s : remaining1m;
+        document.getElementById('timer').innerText = `00:${displayRemaining < 10 ? '0' + displayRemaining : displayRemaining}`;
+
+        // Trigger Auto-Refresh exactly at the start of new draw
+        if (remaining30s === 30 || remaining30s === 1) triggerFetch('30s');
+        if (remaining1m === 60 || remaining1m === 1) triggerFetch('1m');
+
+    }, 1000);
+
+    function triggerFetch(mode) {
+        if (!state[mode].isFetching) {
+            fetchApiData(mode);
+        }
+    }
+
+    async function fetchApiData(mode) {
+        state[mode].isFetching = true;
+
+        if (mode === currentMode) {
+            document.getElementById('loader').style.display = 'block';
+            document.getElementById('status-msg').innerText = `Connecting to ${mode} Live Server...`;
+        }
+
+        try {
+            const ts = Date.now();
+            const response = await fetch(`${APIS[mode]}?ts=${ts}`);
+            const json = await response.json();
+
+            if (json && json.data && json.data.list) {
+                let parsedList = formatRawData(json.data.list.slice(0, 20));
+                let fetchedLatestIssue = parsedList[0].issue;
+
+                // Smart Checker: If server hasn't updated the data yet, try again in 2 seconds
+                if (state[mode].lastIssue && fetchedLatestIssue === state[mode].lastIssue) {
+                    setTimeout(() => fetchApiData(mode), 2000);
+                    return; // Stop here and wait for retry
+                }
+
+                // New data successfully received
+                state[mode].lastIssue = fetchedLatestIssue;
+                processDataLogics(mode, parsedList);
+
+                if (mode === currentMode) {
+                    document.getElementById('status-msg').innerText = `Live API Data Synced (${mode}).`;
+                }
+            } else {
+                throw new Error("Invalid Format");
+            }
+        } catch (error) {
+            if (mode === currentMode) {
+                document.getElementById('status-msg').innerText = `API Blocked (CORS) - Running AI Simulator (${mode})`;
+            }
+            generateMockData(mode); 
+        }
+
+        state[mode].isFetching = false;
+        if (mode === currentMode) {
+            document.getElementById('loader').style.display = 'none';
+            updateUI();
+        }
+    }
+
+    function formatRawData(list) {
+        return list.map(item => {
+            const num = parseInt(item.number || item.OpenNumber || item.preDrawCode || 0);
+            const issue = item.IssueNumber || item.issue || item.period || item.issueNumber || "Unknown";
+            const size = num >= 5 ? 'B' : 'S';
+            let colorStr = getColorData(num);
+            return { issue, num, size, colorStr };
+        });
+    }
+
+    function processDataLogics(mode, parsedList) {
+        state[mode].data = parsedList;
+
+        // Save Past Predictions for W/L Backtest
+        for(let i = parsedList.length - 2; i >= 0; i--) {
+            let currentItem = parsedList[i];
+            let prevItem = parsedList[i+1]; 
+            if (!state[mode].predictions[currentItem.issue]) {
+                state[mode].predictions[currentItem.issue] = generatePredictionObj(prevItem.size); 
+            }
+        }
+
+        // Generate Target Next Prediction
+        if (parsedList.length > 0) {
+            let latestItem = parsedList[0];
+            let nextIssue = getNextIssue(latestItem.issue);
+            
+            if (!state[mode].predictions[nextIssue]) {
+                state[mode].predictions[nextIssue] = generatePredictionObj(latestItem.size);
+            }
+        }
+    }
+
+    // AI Prediction Generator (Size, Number, Color)
+    function generatePredictionObj(latestSize) {
+        let predictedSize = latestSize === 'B' ? 'B' : 'S'; // Trend following AI base
+        
+        let possibleNumbers = predictedSize === 'B' ?[5,6,7,8,9] : [0,1,2,3,4];
+        let predictedNumber = possibleNumbers[Math.floor(Math.random() * possibleNumbers.length)];
+        
+        let predictedColor = getColorData(predictedNumber);
+        
+        return {
+            size: predictedSize,
+            number: predictedNumber,
+            color: predictedColor
+        };
+    }
+
+    function getColorData(num) {
+        if (num === 0) return 'Red+Violet';
+        if (num === 5) return 'Green+Violet';
+        if (num % 2 === 0) return 'Red';
+        return 'Green';
+    }
+
+    function getNextIssue(issueStr) {
+        if (!issueStr || issueStr === "Unknown") return "Unknown";
+        let match = issueStr.match(/(\d+)$/);
+        if (match) {
+            let numStr = match[1];
+            let nextNum = (BigInt(numStr) + 1n).toString().padStart(numStr.length, '0');
+            return issueStr.slice(0, match.index) + nextNum;
+        }
+        return issueStr + "+1";
+    }
+
+    function generateMockData(mode) {
+        let mockData =[];
+        let baseIssue = Date.now().toString().slice(0,10);
+        for (let i = 0; i < 20; i++) {
+            let num = Math.floor(Math.random() * 10);
+            mockData.push({
+                number: num.toString(),
+                issue: (BigInt(baseIssue) - BigInt(i)).toString()
+            });
+        }
+        let parsed = formatRawData(mockData);
+        state[mode].lastIssue = parsed[0].issue;
+        processDataLogics(mode, parsed);
+    }
+
+    // UI Updater
+    function updateUI() {
+        const modeState = state[currentMode];
+        if (!modeState.data.length) return;
+
+        const recentData = modeState.data.slice(0, 10);
+        
+        // Render 10 Blocks
+        const box = document.getElementById('history-box');
+        box.innerHTML = '';
+        [...recentData].reverse().forEach(item => {
+            const el = document.createElement('div');
+            el.className = `history-item ${item.size === 'B' ? 'big' : 'small'}`;
+            el.innerText = item.size;
+            box.appendChild(el);
+        });
+
+        runDeepAnalysis(recentData, modeState);
+        renderTable(modeState.data, modeState.predictions);
+    }
+
+    function runDeepAnalysis(recentData, modeState) {
+        let nextIssue = getNextIssue(recentData[0].issue);
+        let predObj = modeState.predictions[nextIssue];
+
+        if(!predObj) return;
+
+        let pSizeText = predObj.size === 'B' ? 'BIG' : 'SMALL';
+        let pColorText = predObj.color.replace('+Violet',''); // Display primary color
+        
+        let sizeColor = predObj.size === 'B' ? '#ffeb3b' : '#00bcd4';
+        let colColor = pColorText === 'Green' ? '#4caf50' : '#ff4d4d';
+
+        document.getElementById('prediction-box').innerHTML =
+`<span style="color:#fff;">[ PREDICTING FOR PERIOD : <b>${nextIssue}</b> ]</span><br>
+Size Target : <span class="pred-highlight" style="color:${sizeColor}">${pSizeText}</span>
+Number Target : <span class="pred-highlight">${predObj.number}</span>
+Color Target  : <span class="pred-highlight" style="color:${colColor}">${pColorText.toUpperCase()}</span>`;
+    }
+
+    function renderTable(dataList, predictions) {
+        const tbody = document.getElementById('table-body');
+        tbody.innerHTML = '';
+
+        dataList.forEach(item => {
+            const tr = document.createElement('tr');
+            let pastPred = predictions[item.issue];
+            
+            // Result Colors
+            let cColor = '#ddd';
+            if (item.colorStr.includes('Red')) cColor = '#ff4d4d';
+            if (item.colorStr.includes('Green')) cColor = '#4caf50';
+            if (item.colorStr.includes('Violet')) cColor = '#9c27b0';
+
+            // Prediction Formatting
+            let predDisplay = '---';
+            let wlResult = '---';
+            let wlClass = '';
+
+            if (pastPred) {
+                let pTextSize = pastPred.size === 'B' ? 'Big' : 'Small';
+                let pTextColor = pastPred.color.replace('+Violet','');
+                predDisplay = `${pTextSize} | ${pastPred.number} | ${pTextColor}`;
+                
+                // Win Loss Decision based on Size Result
+                if (pastPred.size === item.size) {
+                    wlResult = 'WIN';
+                    wlClass = 'win';
+                } else {
+                    wlResult = 'LOSS';
+                    wlClass = 'loss';
+                }
+            }
+
+            tr.innerHTML = `
+                <td>${item.issue}</td>
+                <td style="font-weight:bold; color:${cColor};">${item.num}</td>
+                <td style="color:${cColor};">${item.colorStr.replace('+Violet', ' + V')}</td>
+                <td class="${item.size === 'B' ? 'big' : 'small'}">${item.size === 'B' ? 'Big' : 'Small'}</td>
+                <td class="pred-td">${predDisplay}</td>
+                <td class="${wlClass}">${wlResult}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    // Init App
+    fetchApiData('30s');
+    fetchApiData('1m');
+
+</script>
+</body>
+</html>
